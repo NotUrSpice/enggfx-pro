@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EngGfx Pro — Engineering Graphics Solver</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600&display=swap');
+:root{
+  --bg:#030d1a;--surface:#071424;--panel:#0b1e34;--border:#143050;
+  --cyan:#00d4ff;--cyan-dim:#006688;--cyan-glow:rgba(0,212,255,0.15);
+  --orange:#ff7a30;--green:#00ff9d;--red:#ff4444;--yellow:#ffcc00;
+  --white:#d8eeff;--muted:#3a6a8a;--muted2:#2a4a6a;
+  --mono:'Share Tech Mono',monospace;--sans:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--white);font-family:var(--sans);display:flex;flex-direction:column;}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;
+  padding:.6rem 1.4rem;background:var(--surface);
+  border-bottom:1px solid var(--border);flex-shrink:0;}
+.logo{font-family:var(--mono);font-size:1rem;letter-spacing:.15em;}
+.logo .c{color:var(--cyan)}.logo .o{color:var(--orange)}
+.subtitle{font-size:.65rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-top:2px;}
+.hdr-right{display:flex;gap:1.5rem;align-items:center;}
+.stat{font-family:var(--mono);font-size:.65rem;color:var(--muted);text-align:right;}
+.stat span{color:var(--green);display:block;font-size:.9rem;}
+
+/* TABS */
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 1rem;gap:.2rem;flex-shrink:0;}
+.tab{padding:.55rem 1.3rem;font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.tab:hover:not(.active){color:var(--white);}
+
+/* LAYOUT */
+.main{display:flex;flex:1;overflow:hidden;}
+.tab-content{display:none;flex:1;overflow:hidden;}
+.tab-content.active{display:flex;}
+
+/* SIDEBAR */
+.sb{width:255px;background:var(--surface);border-right:1px solid var(--border);
+  overflow-y:auto;padding:.9rem;display:flex;flex-direction:column;gap:.9rem;flex-shrink:0;}
+.sb::-webkit-scrollbar{width:3px}
+.sb::-webkit-scrollbar-thumb{background:var(--border)}
+.sec-title{font-family:var(--mono);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:.3rem;margin-bottom:.5rem;}
+
+/* SOLID GRID */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;}
+.sb-btn{padding:.35rem .2rem;background:var(--panel);border:1px solid var(--border);
+  color:var(--muted);font-family:var(--mono);font-size:.62rem;cursor:pointer;
+  transition:all .15s;text-align:center;border-radius:1px;letter-spacing:.05em;}
+.sb-btn.on{border-color:var(--cyan);color:var(--cyan);background:var(--cyan-glow);}
+.sb-btn:hover:not(.on){border-color:var(--muted2);color:var(--white);}
+
+/* INPUTS */
+select,input[type="number"]{width:100%;background:var(--panel);border:1px solid var(--border);
+  color:var(--white);padding:.35rem .5rem;font-family:var(--mono);font-size:.75rem;
+  border-radius:1px;outline:none;appearance:none;}
+select:focus,input:focus{border-color:var(--cyan);}
+.ig{display:flex;flex-direction:column;gap:.2rem;margin-bottom:.4rem;}
+.ilbl{font-family:var(--mono);font-size:.65rem;color:var(--muted);
+  display:flex;justify-content:space-between;align-items:center;}
+.ival{color:var(--cyan);}
+input[type="range"]{-webkit-appearance:none;appearance:none;
+  width:100%;height:3px;background:var(--border);border:none;padding:0;
+  border-radius:2px;cursor:pointer;accent-color:var(--cyan);}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;
+  width:12px;height:12px;background:var(--cyan);border-radius:50%;cursor:pointer;}
+input[type="range"]::-moz-range-thumb{width:12px;height:12px;background:var(--cyan);
+  border-radius:50%;cursor:pointer;border:none;}
+
+/* TOGGLE ROW */
+.tr{display:flex;gap:.2rem;}
+.tb{flex:1;padding:.3rem;background:var(--panel);border:1px solid var(--border);
+  color:var(--muted);font-family:var(--mono);font-size:.62rem;cursor:pointer;
+  transition:all .15s;text-align:center;border-radius:1px;}
+.tb.on{border-color:var(--orange);color:var(--orange);background:rgba(255,122,48,.1);}
+
+/* BUTTON */
+.btn{width:100%;padding:.45rem;background:transparent;border:1px solid var(--cyan-dim);
+  color:var(--cyan);font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;
+  text-transform:uppercase;cursor:pointer;transition:all .2s;border-radius:1px;}
+.btn:hover{background:var(--cyan-glow);border-color:var(--cyan);}
+
+/* CHECKBOXES */
+.cklbl{font-family:var(--mono);font-size:.68rem;color:var(--muted);
+  display:flex;align-items:center;gap:.4rem;cursor:pointer;margin-bottom:.3rem;}
+.cklbl input[type="checkbox"]{accent-color:var(--cyan);width:12px;height:12px;}
+
+/* COMPUTED VALUES */
+.cv{font-family:var(--mono);font-size:.68rem;color:var(--muted);
+  background:var(--panel);border:1px solid var(--border);padding:.6rem;
+  display:flex;flex-direction:column;gap:.25rem;}
+.cv-row{display:flex;justify-content:space-between;gap:.5rem;}
+.cv-key{color:var(--muted)}.cv-val{color:var(--green);}
+
+/* CANVAS AREAS */
+.ca{flex:1;position:relative;overflow:hidden;background:var(--bg);}
+#three-canvas{display:block;position:absolute;top:0;left:0;}
+.c2w{width:100%;height:100%;overflow:auto;display:flex;
+  align-items:flex-start;justify-content:center;padding:1.2rem;}
+
+/* HUD */
+.hud{position:absolute;bottom:.9rem;right:.9rem;
+  background:rgba(7,20,36,.92);border:1px solid var(--border);
+  padding:.6rem .9rem;font-family:var(--mono);font-size:.65rem;color:var(--muted);
+  min-width:170px;backdrop-filter:blur(4px);}
+.hud-row{display:flex;justify-content:space-between;gap:.8rem;margin-bottom:.18rem;}
+.hud-v{color:var(--green);}
+
+.hint-bar{position:absolute;top:.5rem;left:50%;transform:translateX(-50%);
+  font-family:var(--mono);font-size:.62rem;color:var(--muted);
+  background:rgba(3,13,26,.85);padding:.2rem .8rem;border:1px solid var(--border);
+  pointer-events:none;white-space:nowrap;}
+
+/* AXIS LEGEND */
+.axis-leg{position:absolute;bottom:.9rem;left:.9rem;
+  background:rgba(7,20,36,.85);border:1px solid var(--border);
+  padding:.5rem .7rem;font-family:var(--mono);font-size:.62rem;}
+.ax{display:flex;align-items:center;gap:.4rem;margin-bottom:.15rem;}
+.ax-dot{width:10px;height:3px;border-radius:1px;}
+
+/* FORMULA BOX */
+.fbox{background:var(--panel);border:1px solid var(--border);
+  border-left:2px solid var(--orange);padding:.5rem .7rem;
+  font-family:var(--mono);font-size:.65rem;color:var(--muted);line-height:1.6;}
+.fbox .fv{color:var(--yellow);}
+
+/* SEPARATOR */
+.sep{border:none;border-top:1px solid var(--border);margin:.2rem 0;}
+
+/* NOTIF */
+.notif{position:fixed;top:1rem;right:1rem;background:var(--panel);
+  border:1px solid var(--cyan);padding:.5rem 1rem;
+  font-family:var(--mono);font-size:.7rem;color:var(--cyan);
+  opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;}
+.notif.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="logo"><span class="c">ENG</span><span class="o">GFX</span><span class="c">.PRO</span></div>
+    <div class="subtitle">Engineering Graphics Solver · Isometric & Sections</div>
+  </div>
+  <div class="hdr-right">
+    <div class="stat">SOLID<span id="hdr-solid">CUBE</span></div>
+    <div class="stat">VOLUME<span id="hdr-vol">—</span></div>
+    <div class="stat">SA<span id="hdr-sa">—</span></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('iso')">⬡ Isometric Viewer</div>
+  <div class="tab" onclick="switchTab('dev')">⊞ Surface Development</div>
+  <div class="tab" onclick="switchTab('sec')">⊟ Sectional Views</div>
+</div>
+
+<div class="main">
+
+<!-- ========== TAB 1: ISOMETRIC ========== -->
+<div id="tab-iso" class="tab-content active">
+  <div class="sb">
+    <div>
+      <div class="sec-title">Solid Type</div>
+      <div class="sg">
+        <div class="sb-btn on" onclick="selSolid('cube',this)">Cube</div>
+        <div class="sb-btn" onclick="selSolid('rprism',this)">Rect Prism</div>
+        <div class="sb-btn" onclick="selSolid('cyl',this)">Cylinder</div>
+        <div class="sb-btn" onclick="selSolid('cone',this)">Cone</div>
+        <div class="sb-btn" onclick="selSolid('tprism',this)">Tri Prism</div>
+        <div class="sb-btn" onclick="selSolid('hprism',this)">Hex Prism</div>
+        <div class="sb-btn" onclick="selSolid('pyr',this)">Sq Pyramid</div>
+        <div class="sb-btn" onclick="selSolid('frus',this)">Frustum</div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Dimensions</div>
+      <div class="ig">
+        <div class="ilbl"><span id="d1l">Radius (R)</span><span class="ival" id="d1v">50</span> mm</div>
+        <input type="range" id="d1" min="15" max="100" value="50" oninput="updDim('d1')">
+      </div>
+      <div class="ig" id="d2g">
+        <div class="ilbl"><span id="d2l">Width (W)</span><span class="ival" id="d2v">50</span> mm</div>
+        <input type="range" id="d2" min="15" max="120" value="50" oninput="updDim('d2')">
+      </div>
+      <div class="ig">
+        <div class="ilbl"><span id="d3l">Height (H)</span><span class="ival" id="d3v">80</span> mm</div>
+        <input type="range" id="d3" min="20" max="160" value="80" oninput="updDim('d3')">
+      </div>
+      <div class="ig" id="d4g" style="display:none">
+        <div class="ilbl"><span id="d4l">Top R (r)</span><span class="ival" id="d4v">25</span> mm</div>
+        <input type="range" id="d4" min="5" max="80" value="25" oninput="updDim('d4')">
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Projection Mode</div>
+      <div class="tr">
+        <div class="tb on" onclick="setView('iso',this)">Isometric</div>
+        <div class="tb" onclick="setView('persp',this)">Perspective</div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Display</div>
+      <label class="cklbl"><input type="checkbox" id="ck-edges" checked onchange="buildSolid()"> Wireframe Edges</label>
+      <label class="cklbl"><input type="checkbox" id="ck-grid" checked onchange="toggleGrid()"> Ground Grid</label>
+      <label class="cklbl"><input type="checkbox" id="ck-axes" checked onchange="toggleAxes()"> Axes Helper</label>
+      <label class="cklbl"><input type="checkbox" id="ck-xray" onchange="buildSolid()"> X-Ray Mode</label>
+    </div>
+    <div>
+      <div class="sec-title">View Presets</div>
+      <div style="display:flex;flex-direction:column;gap:.25rem">
+        <button class="btn" onclick="snapView('iso')">Isometric Snap</button>
+        <button class="btn" onclick="snapView('front')">Front Elevation</button>
+        <button class="btn" onclick="snapView('top')">Plan View</button>
+        <button class="btn" onclick="snapView('side')">Side Elevation</button>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Properties</div>
+      <div class="cv" id="iso-cv"></div>
+    </div>
+  </div>
+  <div class="ca" id="iso-area">
+    <div class="hint-bar">DRAG · rotate &nbsp;|&nbsp; SCROLL · zoom &nbsp;|&nbsp; SHIFT+DRAG · pan</div>
+    <div class="axis-leg">
+      <div class="ax"><div class="ax-dot" style="background:#ff4444"></div>X axis</div>
+      <div class="ax"><div class="ax-dot" style="background:#00ff9d"></div>Y axis</div>
+      <div class="ax"><div class="ax-dot" style="background:#4488ff"></div>Z axis</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB 2: SURFACE DEVELOPMENT ========== -->
+<div id="tab-dev" class="tab-content">
+  <div class="sb">
+    <div>
+      <div class="sec-title">Solid Type</div>
+      <select id="dev-type" onchange="updDevUI();drawDev()">
+        <option value="cyl">Right Circular Cylinder</option>
+        <option value="cone">Right Circular Cone</option>
+        <option value="sq-prism">Square Prism</option>
+        <option value="r-prism">Rectangular Prism</option>
+        <option value="tri-prism">Triangular Prism (Equil.)</option>
+        <option value="hex-prism">Hexagonal Prism</option>
+        <option value="sq-pyr">Square Pyramid</option>
+        <option value="frus">Cone Frustum</option>
+      </select>
+    </div>
+    <div>
+      <div class="sec-title">Dimensions</div>
+      <div class="ig">
+        <div class="ilbl"><span id="dd1l">Radius (R)</span><span class="ival" id="dd1v">40</span> mm</div>
+        <input type="range" id="dd1" min="10" max="100" value="40" oninput="updDevDim('dd1');drawDev()">
+      </div>
+      <div class="ig" id="dd2g">
+        <div class="ilbl"><span id="dd2l">Width (W)</span><span class="ival" id="dd2v">50</span> mm</div>
+        <input type="range" id="dd2" min="10" max="120" value="50" oninput="updDevDim('dd2');drawDev()">
+      </div>
+      <div class="ig">
+        <div class="ilbl"><span id="dd3l">Height (H)</span><span class="ival" id="dd3v">80</span> mm</div>
+        <input type="range" id="dd3" min="15" max="160" value="80" oninput="updDevDim('dd3');drawDev()">
+      </div>
+      <div class="ig" id="dd4g" style="display:none">
+        <div class="ilbl"><span id="dd4l">Top R (r)</span><span class="ival" id="dd4v">20</span> mm</div>
+        <input type="range" id="dd4" min="5" max="80" value="20" oninput="updDevDim('dd4');drawDev()">
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Options</div>
+      <label class="cklbl"><input type="checkbox" id="dk-dims" checked onchange="drawDev()"> Dimensions</label>
+      <label class="cklbl"><input type="checkbox" id="dk-fold" checked onchange="drawDev()"> Fold Lines</label>
+      <label class="cklbl"><input type="checkbox" id="dk-caps" checked onchange="drawDev()"> End Caps</label>
+    </div>
+    <div>
+      <div class="sec-title">Computed Values</div>
+      <div class="cv" id="dev-cv"></div>
+    </div>
+    <div>
+      <div class="sec-title">Formulae</div>
+      <div class="fbox" id="dev-formula"></div>
+    </div>
+  </div>
+  <div class="ca">
+    <div class="c2w">
+      <canvas id="dev-canvas" width="950" height="680" style="background:#030d1a;border:1px solid var(--border);display:block;"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ========== TAB 3: SECTIONAL VIEWS ========== -->
+<div id="tab-sec" class="tab-content">
+  <div class="sb">
+    <div>
+      <div class="sec-title">Solid Type</div>
+      <select id="sec-type" onchange="updSecUI();drawSec()">
+        <option value="cyl">Cylinder</option>
+        <option value="cone">Cone</option>
+        <option value="sq-prism">Square Prism</option>
+        <option value="r-prism">Rectangular Prism</option>
+        <option value="sphere">Sphere</option>
+        <option value="tri-prism">Triangular Prism</option>
+      </select>
+    </div>
+    <div>
+      <div class="sec-title">Dimensions</div>
+      <div class="ig">
+        <div class="ilbl"><span id="sd1l">Radius (R)</span><span class="ival" id="sd1v">50</span> mm</div>
+        <input type="range" id="sd1" min="20" max="100" value="50" oninput="updSecDim('sd1');drawSec()">
+      </div>
+      <div class="ig" id="sd2g">
+        <div class="ilbl"><span id="sd2l">Width (W)</span><span class="ival" id="sd2v">60</span> mm</div>
+        <input type="range" id="sd2" min="20" max="120" value="60" oninput="updSecDim('sd2');drawSec()">
+      </div>
+      <div class="ig">
+        <div class="ilbl"><span id="sd3l">Height (H)</span><span class="ival" id="sd3v">100</span> mm</div>
+        <input type="range" id="sd3" min="30" max="200" value="100" oninput="updSecDim('sd3');drawSec()">
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Cutting Plane</div>
+      <div class="ig">
+        <div class="ilbl">Plane Type</div>
+        <select id="cut-type" onchange="updCutUI();drawSec()">
+          <option value="horiz">Horizontal (⊥ axis)</option>
+          <option value="vert">Vertical (∥ axis)</option>
+          <option value="obliq">Oblique (angled)</option>
+          <option value="diag">Diagonal 45°</option>
+        </select>
+      </div>
+      <div class="ig">
+        <div class="ilbl"><span>Plane Position</span><span class="ival" id="cut-pv">50</span>%</div>
+        <input type="range" id="cut-pos" min="10" max="90" value="50" oninput="document.getElementById('cut-pv').textContent=this.value;drawSec()">
+      </div>
+      <div class="ig" id="cut-ag" style="display:none">
+        <div class="ilbl"><span>Angle</span><span class="ival" id="cut-av">30</span>°</div>
+        <input type="range" id="cut-ang" min="5" max="80" value="30" oninput="document.getElementById('cut-av').textContent=this.value;drawSec()">
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Display Mode</div>
+      <div class="tr">
+        <div class="tb on" onclick="setSecMode('all',this)">All Views</div>
+        <div class="tb" onclick="setSecMode('sec',this)">Section Only</div>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Section Properties</div>
+      <div class="cv" id="sec-cv"></div>
+    </div>
+    <div>
+      <div class="sec-title">Theory</div>
+      <div class="fbox" id="sec-formula"></div>
+    </div>
+  </div>
+  <div class="ca">
+    <div class="c2w">
+      <canvas id="sec-canvas" width="940" height="700" style="background:#030d1a;border:1px solid var(--border);display:block;"></canvas>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<div class="notif" id="notif"></div>
+
+<script>
+'use strict';
+// ============================================================
+// STATE
+// ============================================================
+let solidType='cube';
+let D={d1:50,d2:50,d3:80,d4:25};
+let viewType='iso';
+let secMode='all';
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function notify(msg){
+  const n=document.getElementById('notif');
+  n.textContent=msg;n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'),2200);
+}
+
+// ============================================================
+// TAB MANAGEMENT
+// ============================================================
+function switchTab(t){
+  ['iso','dev','sec'].forEach((id,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',id===t);
+    document.getElementById('tab-'+id).classList.toggle('active',id===t);
+  });
+  if(t==='iso'){setTimeout(()=>onResize(),50);}
+  if(t==='dev'){updDevUI();drawDev();}
+  if(t==='sec'){updSecUI();updCutUI();drawSec();}
+}
+
+// ============================================================
+// THREE.JS — ISOMETRIC VIEWER
+// ============================================================
+const isoArea=document.getElementById('iso-area');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x030d1a);
+scene.fog=new THREE.FogExp2(0x030d1a,0.002);
+
+// Camera state
+let theta=Math.PI/4,phi=Math.acos(1/Math.sqrt(3));
+let camRadius=320,camTarget=new THREE.Vector3(0,40,0);
+let isOrtho=true;
+
+let camera=makeCamera();
+function makeCamera(){
+  const W=isoArea.clientWidth||600,H=isoArea.clientHeight||500;
+  if(isOrtho){
+    const s=160,a=W/H;
+    const c=new THREE.OrthographicCamera(-s*a,s*a,s,-s,1,2000);
+    return c;
+  } else {
+    return new THREE.PerspectiveCamera(45,W/(H||500),1,2000);
+  }
+}
+function camPos(){
+  return new THREE.Vector3(
+    camRadius*Math.sin(phi)*Math.sin(theta)+camTarget.x,
+    camRadius*Math.cos(phi)+camTarget.y,
+    camRadius*Math.sin(phi)*Math.cos(theta)+camTarget.z
+  );
+}
+function updateCamera(){camera.position.copy(camPos());camera.lookAt(camTarget);}
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+isoArea.appendChild(renderer.domElement);
+renderer.domElement.id='three-canvas';
+
+// Lights
+const ambL=new THREE.AmbientLight(0x223344,1.0);scene.add(ambL);
+const dirL=new THREE.DirectionalLight(0x88bbff,1.4);
+dirL.position.set(200,300,150);dirL.castShadow=true;
+dirL.shadow.mapSize.set(1024,1024);scene.add(dirL);
+const fill=new THREE.DirectionalLight(0xffaa55,0.4);
+fill.position.set(-100,-50,-200);scene.add(fill);
+const rimL=new THREE.DirectionalLight(0x00aaff,0.3);
+rimL.position.set(0,0,-300);scene.add(rimL);
+
+// Grid & Axes
+let gridH=new THREE.GridHelper(300,30,0x143050,0x0b1e34);scene.add(gridH);
+let axesH=new THREE.AxesHelper(90);scene.add(axesH);
+
+// Shadow plane
+const shadowPlane=new THREE.Mesh(
+  new THREE.PlaneGeometry(300,300),
+  new THREE.ShadowMaterial({opacity:.15})
+);
+shadowPlane.rotation.x=-Math.PI/2;shadowPlane.receiveShadow=true;scene.add(shadowPlane);
+
+// Solid group
+let solidG=new THREE.Group();scene.add(solidG);
+let edgeG=new THREE.Group();scene.add(edgeG);
+
+// Materials
+function mkMat(col,opacity=.88){
+  return new THREE.MeshPhongMaterial({color:col,transparent:opacity<1,opacity,shininess:40});
+}
+const mFront=mkMat(0x0055aa);
+const mTop=mkMat(0x0077cc);
+const mSide=mkMat(0x003d7a);
+const mCyl=mkMat(0x005599);
+const mCone=mkMat(0x004488);
+const mEdge=new THREE.LineBasicMaterial({color:0x00d4ff,linewidth:1.5});
+const mEdgeX=new THREE.LineBasicMaterial({color:0x00d4ff,linewidth:1.5,transparent:true,opacity:.25});
+
+function clearGroup(g){while(g.children.length)g.remove(g.children[0]);}
+
+function buildSolid(){
+  clearGroup(solidG);clearGroup(edgeG);
+  const {d1:R,d2:W,d3:H,d4:r}=D;
+  const L=R; // for prisms d1 is the base side / circumradius
+  const xray=document.getElementById('ck-xray').checked;
+  const edgeMat=document.getElementById('ck-edges').checked;
+
+  function addMesh(geo,mats,py=H/2){
+    const m=new THREE.Mesh(geo,mats);
+    m.position.y=py;m.castShadow=true;m.receiveShadow=true;
+    if(xray){
+      (Array.isArray(mats)?mats:[mats]).forEach(mt=>{mt.transparent=true;mt.opacity=.25;});
+    }
+    solidG.add(m);
+    if(edgeMat){
+      const eg=new THREE.EdgesGeometry(geo,.5);
+      const el=new THREE.LineSegments(eg,xray?mEdgeX:mEdge);
+      el.position.y=py;edgeG.add(el);
+    }
+    return m;
+  }
+
+  switch(solidType){
+    case 'cube':
+    case 'rprism':{
+      const g=new THREE.BoxGeometry(L,H,W);
+      addMesh(g,[mSide,mSide,mTop,mTop,mFront,mFront]);
+      break;}
+    case 'cyl':{
+      const g=new THREE.CylinderGeometry(L,L,H,64,1);
+      addMesh(g,[mCyl,mTop,mTop]);break;}
+    case 'cone':{
+      const g=new THREE.ConeGeometry(L,H,64,1);
+      addMesh(g,[mCone,mTop]);break;}
+    case 'tprism':{
+      const g=new THREE.CylinderGeometry(L,L,H,3,1);
+      addMesh(g,[mCyl,mTop,mTop]);break;}
+    case 'hprism':{
+      const g=new THREE.CylinderGeometry(L,L,H,6,1);
+      addMesh(g,[mCyl,mTop,mTop]);break;}
+    case 'pyr':{
+      const g=new THREE.ConeGeometry(L*Math.sqrt(2)/2,H,4,1);
+      g.rotateY(Math.PI/4);
+      addMesh(g,[mCone,mTop]);break;}
+    case 'frus':{
+      const g=new THREE.CylinderGeometry(r,L,H,64,1);
+      addMesh(g,[mCyl,mTop,mTop]);break;}
+  }
+  updateIsoHUD();
+}
+
+function updDim(id){
+  const v=+document.getElementById(id).value;
+  document.getElementById(id+'v').textContent=v;
+  const k=id.replace('d','d');D[k]=v;
+  // enforce d4 < d1 for frustum
+  if(solidType==='frus'&&D.d4>=D.d1){D.d4=D.d1-5;
+    document.getElementById('d4').value=D.d4;
+    document.getElementById('d4v').textContent=D.d4;}
+  buildSolid();
+}
+
+function selSolid(type,el){
+  solidType=type;
+  document.querySelectorAll('#tab-iso .sb-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('hdr-solid').textContent=type.toUpperCase();
+  // Update labels & visibility
+  const lmap={
+    cube:{d1:'Side (a)',d2:null,d3:'Height (H)',d4:null},
+    rprism:{d1:'Length (L)',d2:'Width (W)',d3:'Height (H)',d4:null},
+    cyl:{d1:'Radius (R)',d2:null,d3:'Height (H)',d4:null},
+    cone:{d1:'Base R (R)',d2:null,d3:'Height (H)',d4:null},
+    tprism:{d1:'Side (a)',d2:null,d3:'Height (H)',d4:null},
+    hprism:{d1:'Side (a)',d2:null,d3:'Height (H)',d4:null},
+    pyr:{d1:'Base Side (a)',d2:null,d3:'Height (H)',d4:null},
+    frus:{d1:'Base R (R)',d2:null,d3:'Height (H)',d4:'Top R (r)'},
+  };
+  const m=lmap[type]||lmap.cube;
+  document.getElementById('d1l').textContent=m.d1;
+  document.getElementById('d2g').style.display=m.d2?'':'none';
+  if(m.d2)document.getElementById('d2l').textContent=m.d2;
+  document.getElementById('d4g').style.display=m.d4?'flex':'none';
+  buildSolid();
+}
+
+function setView(mode,el){
+  viewType=mode;isOrtho=(mode==='iso');
+  document.querySelectorAll('#tab-iso .tb').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  camera=makeCamera();updateCamera();
+  camera.updateProjectionMatrix();
+  onResize();
+}
+
+function snapView(preset){
+  const snaps={iso:{t:Math.PI/4,p:Math.acos(1/Math.sqrt(3))},
+    front:{t:0,p:Math.PI/2},top:{t:0,p:.01},side:{t:Math.PI/2,p:Math.PI/2}};
+  const s=snaps[preset]||snaps.iso;
+  theta=s.t;phi=s.p;updateCamera();notify('View: '+preset.toUpperCase());
+}
+
+function toggleGrid(){scene.remove(gridH);
+  if(document.getElementById('ck-grid').checked)scene.add(gridH);}
+function toggleAxes(){scene.remove(axesH);
+  if(document.getElementById('ck-axes').checked)scene.add(axesH);}
+
+function updateIsoHUD(){
+  const {d1:R,d2:W,d3:H,d4:r}=D;
+  let vol=0,sa=0;
+  switch(solidType){
+    case 'cube':vol=R*R*H;sa=2*R*R+4*R*H;break;
+    case 'rprism':vol=R*W*H;sa=2*(R*W+W*H+R*H);break;
+    case 'cyl':vol=Math.PI*R*R*H;sa=2*Math.PI*R*(R+H);break;
+    case 'cone':{const sl=Math.sqrt(R*R+H*H);vol=Math.PI*R*R*H/3;sa=Math.PI*R*(R+sl);break;}
+    case 'tprism':{const a3=R*Math.sqrt(3)/2;vol=a3*R*H/2;sa=3*R*H+2*a3*R/2;break;}
+    case 'hprism':{const a6=3*Math.sqrt(3)/2*R*R;vol=a6*H;sa=2*a6+6*R*H;break;}
+    case 'pyr':vol=R*R*H/3;sa=R*R+4*(R/2*Math.sqrt(H*H+(R/2)*(R/2)));break;
+    case 'frus':{const sl=Math.sqrt(H*H+(R-r)*(R-r));vol=Math.PI*H*(R*R+r*r+R*r)/3;sa=Math.PI*(R*R+r*r+(R+r)*sl);break;}
+  }
+  const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+' cm³':(n/1e3).toFixed(2)+' cm³';
+  const fmt2=n=>n>=1e4?(n/100).toFixed(1)+' cm²':n.toFixed(0)+' mm²';
+  document.getElementById('hdr-vol').textContent=fmt(vol);
+  document.getElementById('hdr-sa').textContent=fmt2(sa);
+  const cv=document.getElementById('iso-cv');
+  cv.innerHTML=`<div class="cv-row"><span class="cv-key">Type</span><span class="cv-val">${solidType.toUpperCase()}</span></div>
+<div class="cv-row"><span class="cv-key">D1</span><span class="cv-val">${D.d1} mm</span></div>
+<div class="cv-row"><span class="cv-key">H</span><span class="cv-val">${D.d3} mm</span></div>
+<div class="cv-row"><span class="cv-key">Volume</span><span class="cv-val">${vol.toFixed(0)} mm³</span></div>
+<div class="cv-row"><span class="cv-key">Surf. Area</span><span class="cv-val">${sa.toFixed(0)} mm²</span></div>`;
+}
+
+// Mouse controls
+let drag=false,shift=false,lastMX=0,lastMY=0;
+renderer.domElement.addEventListener('mousedown',e=>{drag=true;shift=e.shiftKey;lastMX=e.clientX;lastMY=e.clientY;});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  const dx=(e.clientX-lastMX),dy=(e.clientY-lastMY);
+  lastMX=e.clientX;lastMY=e.clientY;
+  if(shift){
+    const panSpd=0.3;
+    const right=new THREE.Vector3();
+    const up=new THREE.Vector3();
+    camera.getWorldDirection(new THREE.Vector3()).cross(camera.up).normalize().multiplyScalar(-dx*panSpd);
+    camTarget.x+=right.x;camTarget.z+=right.z;
+  } else {
+    theta-=dx*.008;
+    phi=Math.max(.05,Math.min(Math.PI*.48,phi-dy*.006));
+  }
+  updateCamera();
+});
+renderer.domElement.addEventListener('wheel',e=>{
+  e.preventDefault();
+  camRadius=Math.max(100,Math.min(600,camRadius+e.deltaY*.3));
+  if(isOrtho){const a=isoArea.clientWidth/isoArea.clientHeight;
+    const s=camRadius*.5;
+    camera.left=-s*a;camera.right=s*a;camera.top=s;camera.bottom=-s;
+    camera.updateProjectionMatrix();}
+  updateCamera();
+},{passive:false});
+
+// Touch controls
+let touchPrev=null;
+renderer.domElement.addEventListener('touchstart',e=>{
+  touchPrev={x:e.touches[0].clientX,y:e.touches[0].clientY};
+},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{
+  if(!touchPrev)return;
+  const dx=e.touches[0].clientX-touchPrev.x,dy=e.touches[0].clientY-touchPrev.y;
+  theta-=dx*.01;phi=Math.max(.05,Math.min(Math.PI*.48,phi-dy*.008));
+  touchPrev={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  updateCamera();
+},{passive:true});
+
+function onResize(){
+  const W=isoArea.clientWidth,H=isoArea.clientHeight;
+  renderer.setSize(W,H);
+  if(isOrtho&&camera.isOrthographicCamera){
+    const a=W/H,s=camRadius*.5;
+    camera.left=-s*a;camera.right=s*a;camera.top=s;camera.bottom=-s;
+  } else if(camera.isPerspectiveCamera){
+    camera.aspect=W/H;
+  }
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',onResize);
+
+function animate(){
+  requestAnimationFrame(animate);
+  updateCamera();
+  renderer.render(scene,camera);
+}
+
+// ============================================================
+// SURFACE DEVELOPMENT
+// ============================================================
+const devCanvas=document.getElementById('dev-canvas');
+const dc=devCanvas.getContext('2d');
+
+const C={
+  bg:'#030d1a',grid:'#0b1e34',line:'#00d4ff',dim:'#00ff9d',
+  fold:'rgba(0,212,255,.3)',cap:'rgba(0,85,170,.35)',capStroke:'#0088cc',
+  text:'#3a6a8a',label:'#d8eeff',orange:'#ff7a30',muted:'#1a3050'
+};
+
+function updDevDim(id){
+  const v=+document.getElementById(id).value;
+  document.getElementById(id.replace('dd','dd')+'v').textContent=v;
+}
+function updDevUI(){
+  const t=document.getElementById('dev-type').value;
+  const configs={
+    'cyl':{d1:'Radius (R)',d2:null,d3:'Height (H)',d4:null},
+    'cone':{d1:'Base Radius (R)',d2:null,d3:'Height (H)',d4:null},
+    'sq-prism':{d1:'Side (a)',d2:null,d3:'Height (H)',d4:null},
+    'r-prism':{d1:'Length (L)',d2:'Width (W)',d3:'Height (H)',d4:null},
+    'tri-prism':{d1:'Side (a)',d2:null,d3:'Height (H)',d4:null},
+    'hex-prism':{d1:'Side (a)',d2:null,d3:'Height (H)',d4:null},
+    'sq-pyr':{d1:'Base Side (a)',d2:null,d3:'Height (H)',d4:null},
+    'frus':{d1:'Base Radius (R)',d2:null,d3:'Height (H)',d4:'Top Radius (r)'},
+  };
+  const cfg=configs[t]||configs['cyl'];
+  document.getElementById('dd1l').textContent=cfg.d1;
+  document.getElementById('dd2g').style.display=cfg.d2?'':'none';
+  if(cfg.d2)document.getElementById('dd2l').textContent=cfg.d2;
+  document.getElementById('dd4g').style.display=cfg.d4?'':'none';
+  if(cfg.d4)document.getElementById('dd4l').textContent=cfg.d4;
+}
+
+// Drawing helpers
+function clr(){
+  dc.clearRect(0,0,devCanvas.width,devCanvas.height);
+  dc.fillStyle=C.bg;dc.fillRect(0,0,devCanvas.width,devCanvas.height);
+  // subtle grid
+  dc.strokeStyle=C.grid;dc.lineWidth=.5;
+  for(let x=0;x<devCanvas.width;x+=40){
+    dc.beginPath();dc.moveTo(x,0);dc.lineTo(x,devCanvas.height);dc.stroke();}
+  for(let y=0;y<devCanvas.height;y+=40){
+    dc.beginPath();dc.moveTo(0,y);dc.lineTo(devCanvas.width,y);dc.stroke();}
+}
+function txt(str,x,y,color=C.dim,size=10,align='center',baseline='middle'){
+  dc.font=`${size}px 'Share Tech Mono',monospace`;
+  dc.fillStyle=color;dc.textAlign=align;dc.textBaseline=baseline;
+  dc.fillText(str,x,y);
+}
+function dimLine(x1,y1,x2,y2,label,vert=false,color=C.dim){
+  dc.save();dc.strokeStyle=color;dc.fillStyle=color;dc.lineWidth=.8;
+  // Ext lines (offset)
+  const OFFSET=12,TICK=4;
+  if(!vert){
+    const my=(y1+y2)/2;
+    dc.setLineDash([3,3]);
+    dc.beginPath();dc.moveTo(x1,y1);dc.lineTo(x1,my+OFFSET);dc.stroke();
+    dc.beginPath();dc.moveTo(x2,y2);dc.lineTo(x2,my+OFFSET);dc.stroke();
+    dc.setLineDash([]);
+    // dim line with arrows
+    dc.beginPath();dc.moveTo(x1,my+OFFSET);dc.lineTo(x2,my+OFFSET);dc.stroke();
+    arrow(x1,my+OFFSET,x2,my+OFFSET,'left',color);
+    arrow(x2,my+OFFSET,x1,my+OFFSET,'left',color);
+    txt(label,(x1+x2)/2,my+OFFSET-10,color,9);
+  } else {
+    const mx=(x1+x2)/2;
+    dc.setLineDash([3,3]);
+    dc.beginPath();dc.moveTo(x1,y1);dc.lineTo(mx-OFFSET,y1);dc.stroke();
+    dc.beginPath();dc.moveTo(x2,y2);dc.lineTo(mx-OFFSET,y2);dc.stroke();
+    dc.setLineDash([]);
+    dc.beginPath();dc.moveTo(mx-OFFSET,y1);dc.lineTo(mx-OFFSET,y2);dc.stroke();
+    arrow(mx-OFFSET,y1,mx-OFFSET,y2,'up',color);
+    arrow(mx-OFFSET,y2,mx-OFFSET,y1,'up',color);
+    dc.save();dc.translate(mx-OFFSET-12,(y1+y2)/2);dc.rotate(-Math.PI/2);
+    txt(label,0,0,color,9);dc.restore();
+  }
+  dc.restore();
+}
+function arrow(x,y,tx,ty,dir,color=C.dim){
+  const A=6;
+  dc.fillStyle=color;
+  const angle=Math.atan2(ty-y,tx-x);
+  dc.beginPath();
+  dc.moveTo(x,y);
+  dc.lineTo(x-A*Math.cos(angle-0.4),y-A*Math.sin(angle-0.4));
+  dc.lineTo(x-A*Math.cos(angle+0.4),y-A*Math.sin(angle+0.4));
+  dc.closePath();dc.fill();
+}
+function rect(x,y,w,h,fill,stroke,lw=1.5){
+  if(fill){dc.fillStyle=fill;dc.fillRect(x,y,w,h);}
+  dc.strokeStyle=stroke||C.line;dc.lineWidth=lw;
+  dc.strokeRect(x,y,w,h);
+}
+function poly(pts,fill,stroke,lw=1.5){
+  dc.beginPath();dc.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)dc.lineTo(pts[i][0],pts[i][1]);
+  dc.closePath();
+  if(fill){dc.fillStyle=fill;dc.fill();}
+  dc.strokeStyle=stroke||C.line;dc.lineWidth=lw;dc.stroke();
+}
+function circle(cx,cy,r,fill,stroke,lw=1.5){
+  dc.beginPath();dc.arc(cx,cy,r,0,Math.PI*2);
+  if(fill){dc.fillStyle=fill;dc.fill();}
+  dc.strokeStyle=stroke||C.line;dc.lineWidth=lw;dc.stroke();
+}
+function foldLine(x1,y1,x2,y2){
+  dc.save();dc.setLineDash([6,4]);dc.strokeStyle=C.fold;dc.lineWidth=1;
+  dc.beginPath();dc.moveTo(x1,y1);dc.lineTo(x2,y2);dc.stroke();
+  dc.setLineDash([]);dc.restore();
+}
+function hatch(x,y,w,h,spacing=10,angle=45){
+  dc.save();dc.beginPath();dc.rect(x,y,w,h);dc.clip();
+  dc.strokeStyle='rgba(0,212,255,.2)';dc.lineWidth=.8;
+  const diag=Math.sqrt(w*w+h*h);
+  for(let d=-diag;d<diag;d+=spacing){
+    const r=angle*Math.PI/180;
+    const cos=Math.cos(r),sin=Math.sin(r);
+    const cx=x+w/2+d*cos,cy=y+h/2+d*sin;
+    dc.beginPath();
+    dc.moveTo(cx-diag*sin,cy+diag*cos);
+    dc.lineTo(cx+diag*sin,cy-diag*cos);
+    dc.stroke();
+  }
+  dc.restore();
+}
+
+function devHeader(title,sub){
+  txt('SURFACE DEVELOPMENT',20,16,C.text,10,'left','middle');
+  txt('—  '+title,devCanvas.width/2,16,C.line,11,'center','middle');
+  if(sub)txt(sub,devCanvas.width-10,16,C.dim,9,'right','middle');
+  dc.strokeStyle=C.muted;dc.lineWidth=.5;
+  dc.beginPath();dc.moveTo(0,28);dc.lineTo(devCanvas.width,28);dc.stroke();
+}
+
+function drawDev(){
+  const t=document.getElementById('dev-type').value;
+  const d1=+document.getElementById('dd1').value;
+  const d2=+document.getElementById('dd2').value;
+  const d3=+document.getElementById('dd3').value;
+  const d4=+document.getElementById('dd4').value;
+  const dims=document.getElementById('dk-dims').checked;
+  const fold=document.getElementById('dk-fold').checked;
+  const caps=document.getElementById('dk-caps').checked;
+  clr();
+  switch(t){
+    case 'cyl':devCyl(d1,d3,dims,fold,caps);break;
+    case 'cone':devCone(d1,d3,dims,fold,caps);break;
+    case 'sq-prism':devSqPrism(d1,d3,dims,fold,caps);break;
+    case 'r-prism':devRPrism(d1,d2,d3,dims,fold,caps);break;
+    case 'tri-prism':devTriPrism(d1,d3,dims,fold,caps);break;
+    case 'hex-prism':devHexPrism(d1,d3,dims,fold,caps);break;
+    case 'sq-pyr':devSqPyr(d1,d3,dims,fold);break;
+    case 'frus':devFrus(d1,d4,d3,dims,fold);break;
+  }
+}
+
+// -- CYLINDER --
+function devCyl(R,H,dims,fold,caps){
+  const circ=2*Math.PI*R;
+  const W=devCanvas.width,HH=devCanvas.height;
+  const margin=60;
+  const scale=Math.min((W-3*margin-4*R)/(circ),(HH-2*margin-30)/H,.85);
+  const cw=circ*scale,ch=H*scale,cr=R*scale;
+  const ox=margin+cr*2+margin,oy=50+(HH-50-margin-ch)/2;
+  devHeader('RIGHT CIRCULAR CYLINDER',`R=${R}mm  H=${H}mm`);
+
+  // lateral surface rectangle
+  rect(ox,oy,cw,ch,'rgba(0,85,170,.2)',C.line);
+  if(fold){for(let i=1;i<12;i++)foldLine(ox+cw*i/12,oy,ox+cw*i/12,oy+ch);}
+
+  // End caps
+  if(caps){
+    circle(ox-cr-margin/2,oy+ch/2,cr,'rgba(0,119,204,.25)',C.capStroke);
+    circle(ox+cw+cr+margin/2,oy+ch/2,cr,'rgba(0,119,204,.25)',C.capStroke);
+    txt('Circle (base)',ox-cr-margin/2,oy+ch/2+cr+14,C.dim,9);
+    txt('Circle (top)',ox+cw+cr+margin/2,oy+ch/2+cr+14,C.dim,9);
+  }
+
+  // Labels
+  txt('LATERAL SURFACE',ox+cw/2,oy-12,C.dim,10);
+  if(dims){
+    dimLine(ox,oy+ch,ox+cw,oy+ch,`Circumference = 2πR = ${circ.toFixed(1)} mm`);
+    dimLine(ox-20,oy,ox-20,oy+ch,`H = ${H} mm`,true);
+    if(caps){txt(`R = ${R}mm`,ox-cr-margin/2,oy+ch/2,C.dim,9);}
+  }
+  // Formula guide
+  txt('Roll this rectangle into a cylinder — the width equals the circumference.',ox+cw/2,oy+ch+50,C.text,9);
+
+  devCV({
+    'Circumference':`${circ.toFixed(2)} mm`,
+    'Lateral Area':`${(circ*H).toFixed(0)} mm²`,
+    'Total Surface':`${(2*Math.PI*R*(R+H)).toFixed(0)} mm²`,
+    'Volume':`${(Math.PI*R*R*H).toFixed(0)} mm³`
+  });
+  devFormula(`Lateral area = 2πRH\nTop/Bot = πR²\nTotal SA = 2πR(R+H)\nVolume = πR²H`);
+}
+
+// -- CONE --
+function devCone(R,H,dims,fold,caps){
+  const sl=Math.sqrt(R*R+H*H); // slant height
+  const sectorAngle=2*Math.PI*R/sl; // in radians
+  const sectorDeg=sectorAngle*180/Math.PI;
+  const W=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((W-100)/(sl*2),(HH-100)/sl,.75);
+  const sr=sl*scale,rr=R*scale;
+  const cx=devCanvas.width/2,cy=50+sr+10;
+  devHeader('RIGHT CIRCULAR CONE',`R=${R}mm  H=${H}mm  l=${sl.toFixed(1)}mm`);
+
+  // Draw sector
+  dc.save();
+  dc.strokeStyle=C.line;dc.lineWidth=1.5;
+  dc.fillStyle='rgba(0,85,170,.2)';
+  const startAngle=-sectorAngle/2-Math.PI/2;
+  dc.beginPath();
+  dc.moveTo(cx,cy);
+  dc.arc(cx,cy,sr,startAngle,startAngle+sectorAngle);
+  dc.closePath();dc.fill();dc.stroke();
+
+  if(fold){
+    dc.setLineDash([6,4]);dc.strokeStyle=C.fold;dc.lineWidth=1;
+    for(let i=1;i<8;i++){
+      const a=startAngle+sectorAngle*i/8;
+      dc.beginPath();dc.moveTo(cx,cy);
+      dc.lineTo(cx+sr*Math.cos(a),cy+sr*Math.sin(a));
+      dc.stroke();
+    }
+    dc.setLineDash([]);
+  }
+  dc.restore();
+
+  // Arc label
+  if(dims){
+    const midA=startAngle+sectorAngle/2;
+    const lx=cx+sr*Math.cos(midA)*1.06,ly=cy+sr*Math.sin(midA)*1.06;
+    txt(`Arc = 2πR = ${(2*Math.PI*R).toFixed(1)} mm`,cx,cy+sr+20,C.dim,9);
+    txt(`l = ${sl.toFixed(1)} mm`,cx+sr*.55*Math.cos(midA-Math.PI/2),cy+sr*.55*Math.sin(midA-Math.PI/2),C.dim,9);
+    txt(`θ = ${sectorDeg.toFixed(1)}°`,cx+10,cy+10,C.orange,10);
+  }
+
+  // Base circle
+  if(caps){
+    const bcy=cy+sr+60;
+    circle(cx,bcy,rr,'rgba(0,119,204,.25)',C.capStroke);
+    txt(`Base circle (R=${R}mm)`,cx,bcy+rr+14,C.dim,9);
+  }
+
+  devCV({
+    'Slant Height (l)':`${sl.toFixed(2)} mm`,
+    'Sector Angle':`${sectorDeg.toFixed(1)}°`,
+    'Lateral Area':`${(Math.PI*R*sl).toFixed(0)} mm²`,
+    'Total Surface':`${(Math.PI*R*(R+sl)).toFixed(0)} mm²`,
+    'Volume':`${(Math.PI*R*R*H/3).toFixed(0)} mm³`
+  });
+  devFormula(`l = √(R²+H²) = ${sl.toFixed(2)} mm\nSector angle θ = 360·R/l = ${sectorDeg.toFixed(1)}°\nLateral area = πRl\nVolume = πR²H/3`);
+}
+
+// -- SQUARE PRISM --
+function devSqPrism(a,H,dims,fold,caps){
+  const perim=4*a;
+  const W=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((W-120)/perim,(HH-140)/H,.75);
+  const sw=a*scale,sh=H*scale;
+  const ox=60,oy=50+(HH-50-140)/2;
+  devHeader('SQUARE PRISM',`a=${a}mm  H=${H}mm`);
+
+  // 4 rectangular faces
+  const colors=['rgba(0,60,120,.25)','rgba(0,80,150,.25)','rgba(0,60,120,.25)','rgba(0,80,150,.25)'];
+  for(let i=0;i<4;i++){
+    const x=ox+i*sw;
+    rect(x,oy,sw,sh,colors[i],C.line);
+    if(fold&&i>0)foldLine(x,oy,x,oy+sh);
+    txt(`Face ${i+1}`,x+sw/2,oy+sh/2,C.text,9);
+  }
+
+  // Top and bottom squares
+  if(caps){
+    const capY=oy-sw-20;
+    rect(ox,capY,sw,sw,'rgba(0,119,204,.25)',C.capStroke);
+    txt('Top',ox+sw/2,capY+sw/2,C.dim,9);
+    const cap2Y=oy+sh+20;
+    rect(ox,cap2Y,sw,sw,'rgba(0,119,204,.25)',C.capStroke);
+    txt('Bottom',ox+sw/2,cap2Y+sw/2,C.dim,9);
+    if(fold){
+      foldLine(ox,oy,ox,capY+sw);foldLine(ox+sw,oy,ox+sw,capY+sw);
+      foldLine(ox,oy+sh,ox,cap2Y+sw);foldLine(ox+sw,oy+sh,ox+sw,cap2Y+sw);
+    }
+  }
+
+  if(dims){
+    dimLine(ox,oy+sh,ox+perim*scale,oy+sh,`Perimeter = 4a = ${perim} mm`);
+    dimLine(ox-20,oy,ox-20,oy+sh,`H = ${H} mm`,true);
+    txt(`a = ${a}mm`,ox+sw/2,oy-10,C.dim,9);
+  }
+
+  devCV({
+    'Perimeter':`${perim} mm`,
+    'Lateral Area':`${(perim*H)} mm²`,
+    'Total Surface':`${(perim*H+2*a*a)} mm²`,
+    'Volume':`${(a*a*H)} mm³`
+  });
+  devFormula(`Lateral area = 4aH\nBase area = a²\nTotal SA = 4aH + 2a²\nVolume = a²H`);
+}
+
+// -- RECTANGULAR PRISM --
+function devRPrism(L,W2,H,dims,fold,caps){
+  const perim=2*(L+W2);
+  const Wc=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((Wc-100)/perim,(HH-150)/H,.65);
+  const ox=50,oy=55;
+  const ls=L*scale,ws=W2*scale,hs=H*scale;
+  devHeader('RECTANGULAR PRISM',`L=${L}  W=${W2}  H=${H}mm`);
+
+  // faces: L, W, L, W
+  const faces=[{w:ls,label:`L=${L}mm`},{w:ws,label:`W=${W2}mm`},{w:ls,label:`L=${L}mm`},{w:ws,label:`W=${W2}mm`}];
+  let cx=ox;
+  faces.forEach((f,i)=>{
+    const c=i%2===0?'rgba(0,60,120,.25)':'rgba(0,80,150,.25)';
+    rect(cx,oy,f.w,hs,c,C.line);
+    if(fold&&i>0)foldLine(cx,oy,cx,oy+hs);
+    txt(f.label,cx+f.w/2,oy+hs/2,C.text,9);
+    cx+=f.w;
+  });
+
+  // Top and bottom caps
+  if(caps){
+    const capY=oy-ws-20;
+    rect(ox,capY,ls,ws,'rgba(0,119,204,.25)',C.capStroke);
+    txt(`Top (L×W)`,ox+ls/2,capY+ws/2,C.dim,9);
+    rect(ox,oy+hs+20,ls,ws,'rgba(0,119,204,.25)',C.capStroke);
+    txt(`Bottom`,ox+ls/2,oy+hs+20+ws/2,C.dim,9);
+  }
+
+  if(dims){
+    dimLine(ox,oy+hs,ox+perim*scale,oy+hs,`Perimeter = 2(L+W) = ${perim} mm`);
+    dimLine(ox-20,oy,ox-20,oy+hs,`H = ${H} mm`,true);
+  }
+  devCV({
+    'Perimeter':`${perim} mm`,
+    'Lateral Area':`${perim*H} mm²`,
+    'Total Surface':`${2*(L*W2+W2*H+L*H)} mm²`,
+    'Volume':`${L*W2*H} mm³`
+  });
+  devFormula(`Lateral = 2(L+W)·H\nTotal SA = 2(LW+WH+LH)\nVolume = L·W·H`);
+}
+
+// -- TRIANGULAR PRISM --
+function devTriPrism(a,H,dims,fold,caps){
+  const h3=a*Math.sqrt(3)/2;
+  const perim=3*a;
+  const Wc=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((Wc-120)/perim,(HH-150)/H,.75);
+  const ox=60,oy=55,sw=a*scale,sh=H*scale;
+  devHeader('EQUILATERAL TRIANGULAR PRISM',`a=${a}mm  H=${H}mm`);
+
+  for(let i=0;i<3;i++){
+    const x=ox+i*sw;
+    rect(x,oy,sw,sh,'rgba(0,60,120,.25)',C.line);
+    if(fold&&i>0)foldLine(x,oy,x,oy+sh);
+    txt(`Face ${i+1}`,x+sw/2,oy+sh/2,C.text,9);
+  }
+
+  if(caps){
+    const triPts=(bx,by,s)=>{
+      const h=s*Math.sqrt(3)/2;
+      return[[bx,by+h*scale],[bx+s*scale/2,by],[bx+s*scale,by+h*scale]];
+    };
+    // top triangle
+    const ty=oy-h3*scale-20;
+    poly(triPts(ox,ty,a),'rgba(0,119,204,.25)',C.capStroke);
+    txt('Top',ox+sw/2,ty+h3*scale/3,C.dim,9);
+    // bottom triangle
+    const by=oy+sh+20;
+    poly(triPts(ox,by,a),'rgba(0,119,204,.25)',C.capStroke);
+    txt('Bottom',ox+sw/2,by+h3*scale/3,C.dim,9);
+  }
+
+  if(dims){
+    dimLine(ox,oy+sh,ox+perim*scale,oy+sh,`Perimeter = 3a = ${perim} mm`);
+    dimLine(ox-20,oy,ox-20,oy+sh,`H = ${H} mm`,true);
+    txt(`a = ${a}mm`,ox+sw/2,oy-10,C.dim,9);
+  }
+  const area=a*h3/2;
+  devCV({
+    'Base Side':`${a} mm`,
+    'Base Height':`${h3.toFixed(2)} mm`,
+    'Base Area':`${area.toFixed(1)} mm²`,
+    'Lateral Area':`${(perim*H).toFixed(0)} mm²`,
+    'Volume':`${(area*H).toFixed(0)} mm³`
+  });
+  devFormula(`Base height h = a√3/2\nBase area = a²√3/4\nLateral = 3aH\nVolume = (a²√3/4)·H`);
+}
+
+// -- HEX PRISM --
+function devHexPrism(a,H,dims,fold,caps){
+  const perim=6*a;
+  const Wc=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((Wc-80)/perim,(HH-160)/H,.6);
+  const ox=40,oy=55,sw=a*scale,sh=H*scale;
+  devHeader('HEXAGONAL PRISM',`a=${a}mm  H=${H}mm`);
+
+  for(let i=0;i<6;i++){
+    const x=ox+i*sw;
+    const c=(i%2===0)?'rgba(0,60,120,.25)':'rgba(0,80,150,.25)';
+    rect(x,oy,sw,sh,c,C.line);
+    if(fold&&i>0)foldLine(x,oy,x,oy+sh);
+    txt(`F${i+1}`,x+sw/2,oy+sh/2,C.text,8);
+  }
+
+  if(caps){
+    const hexPts=(cx,cy,r)=>{
+      return Array.from({length:6},(_,i)=>[cx+r*Math.cos(i*Math.PI/3-Math.PI/6),cy+r*Math.sin(i*Math.PI/3-Math.PI/6)]);
+    };
+    const hs=a*scale;
+    const ty=oy-hs-15;
+    poly(hexPts(ox+hs,ty+hs,hs),'rgba(0,119,204,.25)',C.capStroke);
+    txt('Top',ox+hs,ty+hs,C.dim,9);
+    const by2=oy+sh+15;
+    poly(hexPts(ox+hs,by2+hs,hs),'rgba(0,119,204,.25)',C.capStroke);
+    txt('Bottom',ox+hs,by2+hs,C.dim,9);
+  }
+
+  if(dims){
+    dimLine(ox,oy+sh,ox+perim*scale,oy+sh,`Perimeter = 6a = ${perim} mm`);
+    dimLine(ox-20,oy,ox-20,oy+sh,`H = ${H} mm`,true);
+  }
+  const baseArea=3*Math.sqrt(3)/2*a*a;
+  devCV({
+    'Perimeter':`${perim} mm`,
+    'Base Area':`${baseArea.toFixed(1)} mm²`,
+    'Lateral Area':`${(perim*H).toFixed(0)} mm²`,
+    'Total Surface':`${(perim*H+2*baseArea).toFixed(0)} mm²`,
+    'Volume':`${(baseArea*H).toFixed(0)} mm³`
+  });
+  devFormula(`Perimeter = 6a\nBase area = 3√3a²/2\nLateral = 6aH\nVolume = 3√3a²H/2`);
+}
+
+// -- SQUARE PYRAMID --
+function devSqPyr(a,H,dims,fold){
+  const sl=Math.sqrt(H*H+(a/2)*(a/2)); // slant height of face
+  const edge=Math.sqrt(H*H+(a/2*Math.sqrt(2))*(a/2*Math.sqrt(2))); // slant edge
+  const Wc=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((Wc-100)/(a+2*sl),(HH-100)/(a+sl),.7);
+  const as=a*scale,sls=sl*scale;
+  const cx=devCanvas.width/2,cy=50+sls+as/2+10;
+  devHeader('SQUARE PYRAMID',`a=${a}mm  H=${H}mm`);
+
+  // Base square at center
+  const bx=cx-as/2,by=cy-as/2;
+  rect(bx,by,as,as,'rgba(0,119,204,.25)',C.capStroke);
+  txt('Base',cx,cy,C.dim,9);
+
+  // 4 triangular faces
+  const faceColor='rgba(0,60,120,.28)';
+  const faces=[
+    // top face
+    [[cx-as/2,by],[cx+as/2,by],[cx,by-sls]],
+    // bottom face
+    [[cx-as/2,by+as],[cx+as/2,by+as],[cx,by+as+sls]],
+    // left face
+    [[bx,cy-as/2],[bx,cy+as/2],[bx-sls,cy]],
+    // right face
+    [[bx+as,cy-as/2],[bx+as,cy+as/2],[bx+as+sls,cy]],
+  ];
+  faces.forEach((pts,i)=>{
+    poly(pts,faceColor,C.line);
+    const mc=pts.reduce((a,p)=>[a[0]+p[0]/3,a[1]+p[1]/3],[0,0]);
+    txt(`T${i+1}`,mc[0],mc[1],C.text,8);
+  });
+
+  if(fold){
+    // fold lines on edges of base
+    foldLine(bx,by,faces[0][2][0],faces[0][2][1]);
+    foldLine(bx+as,by,faces[3][2][0],faces[3][2][1]);
+    foldLine(bx,by+as,faces[1][2][0],faces[1][2][1]);
+    foldLine(bx+as,by+as,faces[3][2][0],faces[3][2][1]);
+  }
+
+  if(dims){
+    txt(`a = ${a} mm`,cx,by+as+sls+20,C.dim,9);
+    txt(`l (slant) = ${sl.toFixed(1)} mm`,bx-sls-10,cy,C.dim,9,'right');
+  }
+  devCV({
+    'Slant Height (l)':`${sl.toFixed(2)} mm`,
+    'Slant Edge':`${edge.toFixed(2)} mm`,
+    'Base Area':`${a*a} mm²`,
+    'Lateral Area':`${(2*a*sl).toFixed(0)} mm²`,
+    'Total Surface':`${(a*a+2*a*sl).toFixed(0)} mm²`,
+    'Volume':`${(a*a*H/3).toFixed(0)} mm³`
+  });
+  devFormula(`l = √(H² + (a/2)²) = ${sl.toFixed(2)}mm\nLateral = 4·(½·a·l) = 2al\nBase = a²\nVolume = a²H/3`);
+}
+
+// -- CONE FRUSTUM --
+function devFrus(R,r,H,dims,fold){
+  const sl=Math.sqrt(H*H+(R-r)*(R-r)); // slant height
+  // Full cone height and radii
+  const R_outer=R,R_inner=r;
+  const L_outer=R*sl/(R-r); // outer radius of sector
+  const L_inner=r*sl/(R-r); // inner radius of sector
+  const sectorAngle=2*Math.PI*R/L_outer;
+  const sectorDeg=sectorAngle*180/Math.PI;
+  const Wc=devCanvas.width,HH=devCanvas.height;
+  const scale=Math.min((Wc-100)/(L_outer*2),(HH-100)/L_outer,.55);
+  const lo=L_outer*scale,li=L_inner*scale;
+  const cx=devCanvas.width/2,cy=50+lo;
+  devHeader('CONE FRUSTUM',`R=${R}  r=${r}  H=${H}  l=${sl.toFixed(1)} mm`);
+
+  // Annular sector
+  const a0=-sectorAngle/2-Math.PI/2;
+  const a1=a0+sectorAngle;
+  dc.save();
+  dc.fillStyle='rgba(0,85,170,.22)';
+  dc.strokeStyle=C.line;dc.lineWidth=1.5;
+  dc.beginPath();
+  dc.arc(cx,cy,lo,a0,a1);
+  dc.arc(cx,cy,li,a1,a0,true);
+  dc.closePath();dc.fill();dc.stroke();
+
+  if(fold){
+    dc.setLineDash([6,4]);dc.strokeStyle=C.fold;dc.lineWidth=1;
+    for(let i=1;i<8;i++){
+      const a=a0+sectorAngle*i/8;
+      dc.beginPath();dc.moveTo(cx+li*Math.cos(a),cy+li*Math.sin(a));
+      dc.lineTo(cx+lo*Math.cos(a),cy+lo*Math.sin(a));dc.stroke();
+    }
+    dc.setLineDash([]);
+  }
+  dc.restore();
+
+  if(dims){
+    txt(`L_outer = ${L_outer.toFixed(1)}mm`,cx,cy+lo+22,C.dim,9);
+    txt(`L_inner = ${L_inner.toFixed(1)}mm`,cx,cy+lo+35,C.dim,9);
+    txt(`θ = ${sectorDeg.toFixed(1)}°`,cx+8,cy+8,C.orange,10);
+    txt(`Slant l = ${sl.toFixed(1)}mm`,cx+(lo+li)/2*Math.cos(a0+sectorAngle/2),cy+(lo+li)/2*Math.sin(a0+sectorAngle/2),C.dim,8);
+  }
+
+  devCV({
+    'Slant Height (l)':`${sl.toFixed(2)} mm`,
+    'Outer Sector R':`${L_outer.toFixed(2)} mm`,
+    'Inner Sector R':`${L_inner.toFixed(2)} mm`,
+    'Sector Angle':`${sectorDeg.toFixed(1)}°`,
+    'Lateral Area':`${(Math.PI*(R+r)*sl).toFixed(0)} mm²`,
+    'Volume':`${(Math.PI*H*(R*R+r*r+R*r)/3).toFixed(0)} mm³`
+  });
+  devFormula(`l = √(H²+(R-r)²) = ${sl.toFixed(2)}mm\nL = R·l/(R-r)\nl' = r·l/(R-r)\nθ = 360·R/L\nLateral = π(R+r)l`);
+}
+
+function devCV(data){
+  const el=document.getElementById('dev-cv');
+  el.innerHTML=Object.entries(data).map(([k,v])=>
+    `<div class="cv-row"><span class="cv-key">${k}</span><span class="cv-val">${v}</span></div>`
+  ).join('');
+}
+function devFormula(text){
+  document.getElementById('dev-formula').innerHTML=
+    text.split('\n').map(l=>`<span class="fv">${l}</span>`).join('<br>');
+}
+
+// ============================================================
+// SECTION VIEWS
+// ============================================================
+const secCanvas=document.getElementById('sec-canvas');
+const sc=secCanvas.getContext('2d');
+const SW=secCanvas.width,SH=secCanvas.height;
+
+let secDisplayMode='all';
+function setSecMode(m,el){
+  secDisplayMode=m;
+  document.querySelectorAll('#tab-sec .tb').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');drawSec();
+}
+
+function updSecUI(){
+  const t=document.getElementById('sec-type').value;
+  const cfg={
+    'cyl':{d1:'Radius (R)',d2:null,d3:'Height (H)'},
+    'cone':{d1:'Base Radius (R)',d2:null,d3:'Height (H)'},
+    'sq-prism':{d1:'Side (a)',d2:null,d3:'Height (H)'},
+    'r-prism':{d1:'Length (L)',d2:'Width (W)',d3:'Height (H)'},
+    'sphere':{d1:'Radius (R)',d2:null,d3:null},
+    'tri-prism':{d1:'Side (a)',d2:null,d3:'Height (H)'},
+  }[t]||{};
+  document.getElementById('sd1l').textContent=cfg.d1||'R';
+  document.getElementById('sd2g').style.display=cfg.d2?'':'none';
+  if(cfg.d2)document.getElementById('sd2l').textContent=cfg.d2;
+  document.getElementById('sd3').closest('.ig').style.display=cfg.d3?'':'none';
+  if(cfg.d3)document.getElementById('sd3l').textContent=cfg.d3;
+}
+function updSecDim(id){
+  document.getElementById(id+'v').textContent=document.getElementById(id).value;
+}
+function updCutUI(){
+  const t=document.getElementById('cut-type').value;
+  document.getElementById('cut-ag').style.display=t==='obliq'?'':'none';
+}
+
+function drawSec(){
+  const st=document.getElementById('sec-type').value;
+  const R=+document.getElementById('sd1').value;
+  const W2=+document.getElementById('sd2').value;
+  const H=+document.getElementById('sd3').value;
+  const cutType=document.getElementById('cut-type').value;
+  const cutPos=+document.getElementById('cut-pos').value/100;
+  const cutAng=+document.getElementById('cut-ang').value;
+
+  sc.clearRect(0,0,SW,SH);
+  sc.fillStyle='#030d1a';sc.fillRect(0,0,SW,SH);
+  // subtle grid
+  sc.strokeStyle='#0b1e34';sc.lineWidth=.5;
+  for(let x=0;x<SW;x+=40){sc.beginPath();sc.moveTo(x,0);sc.lineTo(x,SH);sc.stroke();}
+  for(let y=0;y<SH;y+=40){sc.beginPath();sc.moveTo(0,y);sc.lineTo(SW,y);sc.stroke();}
+
+  sc.fillStyle='#3a6a8a';sc.font="10px 'Share Tech Mono'";sc.textAlign='left';sc.textBaseline='middle';
+  sc.fillText('SECTIONAL VIEWS — '+st.toUpperCase(),16,16);
+
+  if(secDisplayMode==='all'){
+    drawAllViews(st,R,W2,H,cutType,cutPos,cutAng);
+  } else {
+    drawSectionOnly(st,R,W2,H,cutType,cutPos,cutAng);
+  }
+}
+
+function secLabel(ctx,x,y,text,color='#3a6a8a'){
+  ctx.font="10px 'Share Tech Mono'";ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(text,x,y);
+}
+
+function drawAllViews(st,R,W2,H,cutType,cutPos,cutAng){
+  // Layout: 2x2 grid of views
+  // TL=Front, TR=Side, BL=Plan, BR=Section/TrueShape
+  const pad=30,gap=20;
+  const cellW=(SW-2*pad-gap)/2,cellH=(SH-50-2*pad-gap)/2;
+  const x1=pad,x2=pad+cellW+gap;
+  const y1=50,y2=50+cellH+gap;
+
+  // Cell borders
+  [[x1,y1],[x2,y1],[x1,y2],[x2,y2]].forEach(([x,y])=>{
+    sc.strokeStyle='#143050';sc.lineWidth=.8;
+    sc.strokeRect(x,y,cellW,cellH);
+  });
+
+  secLabel(sc,x1+cellW/2,y1-8,'FRONT ELEVATION','#3a6a8a');
+  secLabel(sc,x2+cellW/2,y1-8,'END ELEVATION','#3a6a8a');
+  secLabel(sc,x1+cellW/2,y2-8,'PLAN VIEW','#3a6a8a');
+  secLabel(sc,x2+cellW/2,y2-8,'SECTION / TRUE SHAPE','#00d4ff');
+
+  const scale=Math.min(cellW*.7,cellH*.7)/(Math.max(R*2,H)||100);
+
+  switch(st){
+    case 'cyl': drawCylViews(R,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cellW,cellH,scale);break;
+    case 'cone': drawConeViews(R,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cellW,cellH,scale);break;
+    case 'sq-prism': drawSqPrismViews(R,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cellW,cellH,scale);break;
+    case 'r-prism': drawRPrismViews(R,W2,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cellW,cellH,scale);break;
+    case 'sphere': drawSphereViews(R,cutType,cutPos,cutAng,x1,y1,x2,y2,cellW,cellH,scale);break;
+    case 'tri-prism': drawTriPrismViews(R,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cellW,cellH,scale);break;
+  }
+}
+
+function drawSectionOnly(st,R,W2,H,cutType,cutPos,cutAng){
+  const cx=SW/2,cy=SH/2,maxR=Math.min(SW,SH)*.35;
+  const scale=maxR/Math.max(R,H/2);
+  secLabel(sc,cx,40,'TRUE SHAPE OF SECTION','#00d4ff');
+  drawTrueShape(sc,st,R,W2,H,cutType,cutPos,cutAng,cx,cy,scale);
+  secSummary(st,R,W2,H,cutType,cutPos,cutAng);
+}
+
+function drawTrueShape(ctx,st,R,W2,H,cutType,cutPos,cutAng,cx,cy,scale){
+  ctx.save();
+  ctx.strokeStyle='#00d4ff';ctx.lineWidth=2;
+  ctx.fillStyle='rgba(0,85,170,.3)';
+
+  const cutH=cutPos*H;
+  const alpha=cutAng*Math.PI/180; // oblique angle
+
+  if(st==='cyl'){
+    if(cutType==='horiz'){
+      // Circle at cutH
+      const r=R*scale;
+      ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+r+16,`Circle, R=${R}mm`,'#00ff9d');
+      secLabel(ctx,cx,cy,'',);
+    } else if(cutType==='vert'){
+      // Rectangle: width=2R, height=H
+      const w=2*R*scale,h=H*scale;
+      ctx.fillRect(cx-w/2,cy-h/2,w,h);ctx.strokeRect(cx-w/2,cy-h/2,w,h);
+      secLabel(ctx,cx,cy+h/2+16,`Rectangle ${2*R}×${H}mm`,'#00ff9d');
+    } else {
+      // Ellipse: semi-minor=R, semi-major=R/sin(alpha) for oblique cut
+      const b=R*scale;
+      const a=(cutType==='diag')?b*Math.sqrt(2):b/Math.sin(alpha||.01);
+      const aClamp=Math.min(a,b*4);
+      ctx.beginPath();ctx.ellipse(cx,cy,aClamp,b,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+b+16,`Ellipse a=${(aClamp/scale).toFixed(1)} b=${R}mm`,'#00ff9d');
+    }
+  } else if(st==='cone'){
+    if(cutType==='horiz'){
+      const ratio=(1-cutPos);const r=R*ratio*scale;
+      ctx.beginPath();ctx.arc(cx,cy,Math.max(r,2),0,Math.PI*2);ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+r+16,`Circle R=${(R*ratio).toFixed(1)}mm`,'#00ff9d');
+    } else if(cutType==='vert'){
+      // Hyperbola approx — triangle (section through apex vicinity)
+      const w=2*R*(1-cutPos)*scale,h=cutPos*H*scale;
+      const pts=[[cx,cy-h],[cx-w/2,cy+h/2],[cx+w/2,cy+h/2]];
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>ctx.lineTo(p[0],p[1]));
+      ctx.closePath();ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+h/2+16,'Triangle (axial section)','#00ff9d');
+    } else {
+      // Ellipse
+      const b=R*cutPos*.8*scale;
+      const a=b*1.5;
+      ctx.beginPath();ctx.ellipse(cx,cy,a,b,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+b+16,'Ellipse','#00ff9d');
+    }
+  } else if(st==='sq-prism'||st==='r-prism'){
+    const a=R,b=(st==='r-prism')?W2:R;
+    if(cutType==='horiz'){
+      const ws=a*scale,hs=b*scale;
+      ctx.fillRect(cx-ws/2,cy-hs/2,ws,hs);ctx.strokeRect(cx-ws/2,cy-hs/2,ws,hs);
+      secLabel(ctx,cx,cy+hs/2+16,`Rectangle ${a}×${b}mm`,'#00ff9d');
+    } else if(cutType==='diag'||cutType==='obliq'){
+      // Parallelogram
+      const ws=a*scale,s=H*.3*scale;
+      const pts=[[cx-ws/2,cy-b*scale/2],[cx+ws/2,cy-b*scale/2+s],[cx+ws/2,cy+b*scale/2+s],[cx-ws/2,cy+b*scale/2]];
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>ctx.lineTo(p[0],p[1]));
+      ctx.closePath();ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+b*scale/2+s+16,'Parallelogram (oblique cut)','#00ff9d');
+    } else {
+      // Vertical section: rect
+      const ws=a*scale,hs=H*scale;
+      ctx.fillRect(cx-ws/2,cy-hs/2,ws,hs);ctx.strokeRect(cx-ws/2,cy-hs/2,ws,hs);
+      secLabel(ctx,cx,cy+hs/2+16,`Rectangle ${a}×${H}mm`,'#00ff9d');
+    }
+  } else if(st==='sphere'){
+    const r=R*scale;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    secLabel(ctx,cx,cy+r+16,'Circle (all planes)','#00ff9d');
+  } else if(st==='tri-prism'){
+    if(cutType==='horiz'){
+      const s=R*scale;const h3=R*Math.sqrt(3)/2*scale;
+      const pts=[[cx,cy-h3*2/3],[cx-s/2,cy+h3/3],[cx+s/2,cy+h3/3]];
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);pts.forEach(p=>ctx.lineTo(p[0],p[1]));
+      ctx.closePath();ctx.fill();ctx.stroke();
+      secLabel(ctx,cx,cy+h3/3+16,'Equilateral Triangle','#00ff9d');
+    } else {
+      const ws=R*scale,hs=H*scale;
+      ctx.fillRect(cx-ws/2,cy-hs/2,ws,hs);ctx.strokeRect(cx-ws/2,cy-hs/2,ws,hs);
+      secLabel(ctx,cx,cy+hs/2+16,'Rectangle','#00ff9d');
+    }
+  }
+  ctx.restore();
+}
+
+// cylinder views
+function drawCylViews(R,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cW,cH,scale){
+  const Rs=R*scale,Hs=H*scale;
+  const cutY=cutPos*H*scale;
+
+  // FRONT (rectangle with cut line)
+  sc.save();
+  const fcx=x1+cW/2,fcy=y1+cH/2;
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.fillRect(fcx-Rs,fcy-Hs/2,Rs*2,Hs);sc.strokeRect(fcx-Rs,fcy-Hs/2,Rs*2,Hs);
+  // center axis
+  sc.setLineDash([4,4]);sc.strokeStyle='rgba(0,212,255,.3)';sc.lineWidth=.8;
+  sc.beginPath();sc.moveTo(fcx,fcy-Hs/2-8);sc.lineTo(fcx,fcy+Hs/2+8);sc.stroke();
+  sc.setLineDash([]);
+  // cutting plane line
+  sc.strokeStyle='#ff4444';sc.lineWidth=1.8;
+  if(cutType==='horiz'){
+    const cy_cut=fcy-Hs/2+cutY;
+    sc.beginPath();sc.moveTo(fcx-Rs-10,cy_cut);sc.lineTo(fcx+Rs+10,cy_cut);sc.stroke();
+    sc.fillStyle='#ff4444';sc.font="9px 'Share Tech Mono'";sc.textAlign='right';
+    sc.fillText('A-A',fcx-Rs-12,cy_cut);
+  } else if(cutType==='vert'){
+    sc.beginPath();sc.moveTo(fcx,fcy-Hs/2-10);sc.lineTo(fcx,fcy+Hs/2+10);sc.stroke();
+  } else if(cutType==='obliq'){
+    const a=cutAng*Math.PI/180;const dx=Rs,dy=Rs*Math.tan(a);
+    sc.beginPath();sc.moveTo(fcx-Rs-5,fcy-Hs/2+cutY+dy);sc.lineTo(fcx+Rs+5,fcy-Hs/2+cutY-dy);sc.stroke();
+  } else {
+    sc.beginPath();sc.moveTo(fcx-Rs,fcy-Hs/2+cutY);sc.lineTo(fcx+Rs,fcy-Hs/2+cutY-cutY);sc.stroke();
+  }
+  sc.restore();
+
+  // END ELEVATION (circle with cut line)
+  sc.save();
+  const ecx=x2+cW/2,ecy=y2+cH/2-Hs/2+Rs;
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.beginPath();sc.arc(ecx,y1+cH/2,Rs,0,Math.PI*2);sc.fill();sc.stroke();
+  // center lines
+  sc.setLineDash([4,4]);sc.strokeStyle='rgba(0,212,255,.3)';sc.lineWidth=.8;
+  sc.beginPath();sc.moveTo(ecx-Rs-8,y1+cH/2);sc.lineTo(ecx+Rs+8,y1+cH/2);sc.stroke();
+  sc.beginPath();sc.moveTo(ecx,y1+cH/2-Rs-8);sc.lineTo(ecx,y1+cH/2+Rs+8);sc.stroke();
+  sc.setLineDash([]);
+  sc.restore();
+
+  // PLAN VIEW (top view — circle)
+  sc.save();
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.beginPath();sc.arc(x1+cW/2,y2+cH/2,Rs,0,Math.PI*2);sc.fill();sc.stroke();
+  sc.restore();
+
+  // TRUE SHAPE
+  const tsx=x2+cW/2,tsy=y2+cH/2;
+  drawTrueShape(sc,'cyl',R,0,H,cutType,cutPos,cutAng,tsx,tsy,Math.min(cW,cH)*.35/R);
+  secSummary('cyl',R,0,H,cutType,cutPos,cutAng);
+}
+
+// cone views
+function drawConeViews(R,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cW,cH,scale){
+  const Rs=R*scale,Hs=H*scale;
+
+  // FRONT — triangle
+  sc.save();
+  const fcx=x1+cW/2,fcy=y1+cH/2;
+  const coneTop=[fcx,fcy-Hs/2],coneL=[fcx-Rs,fcy+Hs/2],coneR=[fcx+Rs,fcy+Hs/2];
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.beginPath();sc.moveTo(coneTop[0],coneTop[1]);sc.lineTo(coneL[0],coneL[1]);sc.lineTo(coneR[0],coneR[1]);sc.closePath();
+  sc.fill();sc.stroke();
+  // axis
+  sc.setLineDash([4,4]);sc.strokeStyle='rgba(0,212,255,.3)';sc.lineWidth=.8;
+  sc.beginPath();sc.moveTo(fcx,fcy-Hs/2-8);sc.lineTo(fcx,fcy+Hs/2+8);sc.stroke();
+  sc.setLineDash([]);
+  // cut line
+  sc.strokeStyle='#ff4444';sc.lineWidth=1.8;
+  const cutY=cutPos*Hs;
+  const halfW=R*scale*(1-cutPos); // narrowing at cut height
+  if(cutType==='horiz'){
+    const cy_cut=fcy-Hs/2+cutY;
+    sc.beginPath();sc.moveTo(fcx-halfW-8,cy_cut);sc.lineTo(fcx+halfW+8,cy_cut);sc.stroke();
+  }
+  sc.restore();
+
+  // SIDE (same triangle)
+  sc.save();
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  const ecx2=x2+cW/2,ecy2=y1+cH/2;
+  sc.beginPath();sc.moveTo(ecx2,ecy2-Hs/2);sc.lineTo(ecx2-Rs,ecy2+Hs/2);sc.lineTo(ecx2+Rs,ecy2+Hs/2);sc.closePath();
+  sc.fill();sc.stroke();
+  sc.restore();
+
+  // PLAN — circle
+  sc.save();
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.beginPath();sc.arc(x1+cW/2,y2+cH/2,Rs,0,Math.PI*2);sc.fill();sc.stroke();
+  // center point (apex)
+  sc.fillStyle='#ff7a30';sc.beginPath();sc.arc(x1+cW/2,y2+cH/2,3,0,Math.PI*2);sc.fill();
+  sc.restore();
+
+  drawTrueShape(sc,'cone',R,0,H,cutType,cutPos,cutAng,x2+cW/2,y2+cH/2,Math.min(cW,cH)*.35/R);
+  secSummary('cone',R,0,H,cutType,cutPos,cutAng);
+}
+
+// square prism views
+function drawSqPrismViews(a,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cW,cH,scale){
+  const as=a*scale,Hs=H*scale;
+  const cutY=cutPos*Hs;
+
+  function drawFront(cx,cy){
+    sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+    sc.fillRect(cx-as/2,cy-Hs/2,as,Hs);sc.strokeRect(cx-as/2,cy-Hs/2,as,Hs);
+    sc.strokeStyle='#ff4444';sc.lineWidth=1.8;
+    if(cutType==='horiz'){
+      sc.beginPath();sc.moveTo(cx-as/2-8,cy-Hs/2+cutY);sc.lineTo(cx+as/2+8,cy-Hs/2+cutY);sc.stroke();
+    } else if(cutType==='diag'){
+      sc.beginPath();sc.moveTo(cx-as/2,cy-Hs/2+cutY);sc.lineTo(cx+as/2,cy-Hs/2);sc.stroke();
+    }
+  }
+  drawFront(x1+cW/2,y1+cH/2);
+  drawFront(x2+cW/2,y1+cH/2);
+  // Plan (square)
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.fillRect(x1+cW/2-as/2,y2+cH/2-as/2,as,as);sc.strokeRect(x1+cW/2-as/2,y2+cH/2-as/2,as,as);
+  // diagonals
+  sc.setLineDash([3,3]);sc.strokeStyle='rgba(0,212,255,.3)';sc.lineWidth=.8;
+  sc.beginPath();sc.moveTo(x1+cW/2-as/2,y2+cH/2-as/2);sc.lineTo(x1+cW/2+as/2,y2+cH/2+as/2);sc.stroke();
+  sc.beginPath();sc.moveTo(x1+cW/2+as/2,y2+cH/2-as/2);sc.lineTo(x1+cW/2-as/2,y2+cH/2+as/2);sc.stroke();
+  sc.setLineDash([]);
+  drawTrueShape(sc,'sq-prism',a,a,H,cutType,cutPos,cutAng,x2+cW/2,y2+cH/2,Math.min(cW,cH)*.35/a);
+  secSummary('sq-prism',a,0,H,cutType,cutPos,cutAng);
+}
+
+function drawRPrismViews(L,W2,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cW,cH,scale){
+  const Ls=L*scale,Ws=W2*scale,Hs=H*scale,cutY=cutPos*Hs;
+  // Front
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.fillRect(x1+cW/2-Ls/2,y1+cH/2-Hs/2,Ls,Hs);sc.strokeRect(x1+cW/2-Ls/2,y1+cH/2-Hs/2,Ls,Hs);
+  if(cutType==='horiz'){sc.strokeStyle='#ff4444';sc.lineWidth=1.8;sc.beginPath();sc.moveTo(x1+cW/2-Ls/2-8,y1+cH/2-Hs/2+cutY);sc.lineTo(x1+cW/2+Ls/2+8,y1+cH/2-Hs/2+cutY);sc.stroke();}
+  // Side
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.fillRect(x2+cW/2-Ws/2,y1+cH/2-Hs/2,Ws,Hs);sc.strokeRect(x2+cW/2-Ws/2,y1+cH/2-Hs/2,Ws,Hs);
+  // Plan
+  sc.fillRect(x1+cW/2-Ls/2,y2+cH/2-Ws/2,Ls,Ws);sc.strokeRect(x1+cW/2-Ls/2,y2+cH/2-Ws/2,Ls,Ws);
+  drawTrueShape(sc,'r-prism',L,W2,H,cutType,cutPos,cutAng,x2+cW/2,y2+cH/2,Math.min(cW*.4/L,cH*.4/H));
+  secSummary('r-prism',L,W2,H,cutType,cutPos,cutAng);
+}
+
+function drawSphereViews(R,cutType,cutPos,cutAng,x1,y1,x2,y2,cW,cH,scale){
+  const Rs=R*scale;
+  [[x1+cW/2,y1+cH/2],[x2+cW/2,y1+cH/2],[x1+cW/2,y2+cH/2]].forEach(([cx,cy])=>{
+    sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+    sc.beginPath();sc.arc(cx,cy,Rs,0,Math.PI*2);sc.fill();sc.stroke();
+  });
+  const r_cut=R*Math.sqrt(1-(2*cutPos-1)*(2*cutPos-1));
+  const rs_cut=r_cut*scale;
+  sc.fillStyle='rgba(0,85,170,.35)';sc.strokeStyle='#00d4ff';sc.lineWidth=2;
+  sc.beginPath();sc.arc(x2+cW/2,y2+cH/2,rs_cut,0,Math.PI*2);sc.fill();sc.stroke();
+  secLabel(sc,x2+cW/2,y2+cH/2+rs_cut+16,`r = ${r_cut.toFixed(1)}mm`,'#00ff9d');
+  secSummary('sphere',R,0,R*2,cutType,cutPos,cutAng);
+}
+
+function drawTriPrismViews(a,H,cutType,cutPos,cutAng,x1,y1,x2,y2,cW,cH,scale){
+  const as=a*scale,Hs=H*scale,h3=a*Math.sqrt(3)/2*scale;
+  // Front — rectangle
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  sc.fillRect(x1+cW/2-as/2,y1+cH/2-Hs/2,as,Hs);sc.strokeRect(x1+cW/2-as/2,y1+cH/2-Hs/2,as,Hs);
+  if(cutType==='horiz'){sc.strokeStyle='#ff4444';sc.lineWidth=1.8;sc.beginPath();
+    sc.moveTo(x1+cW/2-as/2-8,y1+cH/2-Hs/2+cutPos*Hs);sc.lineTo(x1+cW/2+as/2+8,y1+cH/2-Hs/2+cutPos*Hs);sc.stroke();}
+  // Side — triangle
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  const ecx3=x2+cW/2,ecy3=y1+cH/2;
+  sc.beginPath();sc.moveTo(ecx3,ecy3-Hs/2);sc.lineTo(ecx3-as*.43,ecy3+Hs/2);sc.lineTo(ecx3+as*.43,ecy3+Hs/2);sc.closePath();sc.fill();sc.stroke();
+  // Plan — triangle
+  sc.fillStyle='rgba(0,60,120,.25)';sc.strokeStyle='#00d4ff';sc.lineWidth=1.5;
+  const pc=x1+cW/2,py=y2+cH/2;
+  sc.beginPath();sc.moveTo(pc,py-h3*2/3);sc.lineTo(pc-as/2,py+h3/3);sc.lineTo(pc+as/2,py+h3/3);sc.closePath();sc.fill();sc.stroke();
+  drawTrueShape(sc,'tri-prism',a,0,H,cutType,cutPos,cutAng,x2+cW/2,y2+cH/2,Math.min(cW,cH)*.35/a);
+  secSummary('tri-prism',a,0,H,cutType,cutPos,cutAng);
+}
+
+function secSummary(st,R,W2,H,cutType,cutPos,cutAng){
+  let shapeInfo='';
+  if(st==='cyl'){
+    if(cutType==='horiz') shapeInfo=`Circle, R=${R}mm`;
+    else if(cutType==='vert') shapeInfo=`Rectangle ${2*R}×${H}mm`;
+    else {const a=cutType==='diag'?R*Math.sqrt(2):R/Math.sin((cutAng||30)*Math.PI/180);shapeInfo=`Ellipse, a=${a.toFixed(1)} b=${R}mm`;}
+  } else if(st==='cone'){
+    if(cutType==='horiz') shapeInfo=`Circle R=${(R*(1-cutPos)).toFixed(1)}mm`;
+    else if(cutType==='vert') shapeInfo='Triangle (axial)';
+    else shapeInfo='Ellipse / Parabola';
+  } else if(st==='sphere'){shapeInfo=`Circle R=${(R*Math.sqrt(1-(2*cutPos-1)**2)).toFixed(1)}mm`;}
+  else if(cutType==='horiz') shapeInfo='Same as base polygon';
+  else shapeInfo='Rectangle (vertical cut)';
+
+  const el=document.getElementById('sec-cv');
+  el.innerHTML=`<div class="cv-row"><span class="cv-key">Cut Type</span><span class="cv-val">${cutType}</span></div>
+<div class="cv-row"><span class="cv-key">Position</span><span class="cv-val">${(cutPos*100).toFixed(0)}%</span></div>
+<div class="cv-row"><span class="cv-key">Section Shape</span><span class="cv-val">${shapeInfo}</span></div>`;
+
+  const theories={
+    'horiz':'A plane ⊥ to the axis cuts a circle (cylinder/cone) or a polygon (prisms).',
+    'vert':'A plane ∥ to the axis cuts a rectangle (cylinder/prisms) or triangle (cone).',
+    'obliq':'An oblique plane cuts an ellipse (cylinder/cone) or a parallelogram (prisms).',
+    'diag':'A 45° plane through cylinder: ellipse with a=R√2. Through prism: parallelogram.',
+  };
+  document.getElementById('sec-formula').innerHTML=`<span class="fv">${theories[cutType]||''}</span>`;
+}
+
+// ============================================================
+// INIT
+// ============================================================
+onResize();
+updateCamera();
+buildSolid();
+drawDev();
+drawSec();
+updDevUI();
+updSecUI();
+updCutUI();
+animate();
+</script>
+</body>
+</html>
